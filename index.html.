@@ -1,1 +1,179 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUZZLE MIND 100</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10152b;color:white;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:20px}
+h1{font-size:30px;color:#7c8cff}
+.sub{color:#b9c1df}
+.card{background:#202947;padding:22px;border-radius:20px;margin:18px 0}
+button{border:0;border-radius:12px;padding:15px;background:#6578ff;color:white;font-size:16px;font-weight:bold;width:100%;margin:7px 0;cursor:pointer}
+button:active{transform:scale(.98)}
+.option{background:#303e68;text-align:left}
+.option:disabled{opacity:.8}
+#feedback{font-weight:bold;text-align:center;padding:12px}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.small{color:#b9c1df;font-size:13px}
+.bar{height:10px;background:#303e68;border-radius:20px;overflow:hidden}
+#progress{height:100%;width:0;background:#42e6a4}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 PUZZLE MIND 100</h1>
+<p class="sub">Seu cérebro merece um desafio!</p>
+</header>
+
+<div class="card stats">
+<div>⭐<br><b id="score">0</b><br><span class="small">Pontos</span></div>
+<div>🏆<br><b id="level">1/100</b><br><span class="small">Desafio</span></div>
+<div>✅<br><b id="done">0</b><br><span class="small">Acertos</span></div>
+</div>
+
+<div class="card">
+<div class="bar"><div id="progress"></div></div>
+<p id="category" class="small">CATEGORIA</p>
+<h2 id="question">Preparado?</h2>
+<div id="options"></div>
+<div id="feedback"></div>
+<button id="next" onclick="nextLevel()" style="display:none">Próximo desafio ➜</button>
+</div>
+
+<div class="card">
+<h3>🎮 Como jogar</h3>
+<p>Responda aos 100 desafios, acumule pontos e teste sua inteligência em diferentes categorias!</p>
+<button onclick="resetGame()">Recomeçar jogo</button>
+</div>
+
+<script>
+const categories=[
+"Lógica","Matemática","Sequências","Números",
+"Observação","Raciocínio","Desafio mental",
+"Geometria","Cálculo rápido","Quebra-cabeça"
+];
+
+let current=Number(localStorage.getItem("pmLevel")||0);
+let score=Number(localStorage.getItem("pmScore")||0);
+let done=Number(localStorage.getItem("pmDone")||0);
+let answered=false;
+let currentAnswer=0;
+
+function puzzle(i){
+let n=i+1,a,b,q,ans,cat=categories[i%10];
+
+switch(i%10){
+case 0:
+a=2+n%15;
+q=`Qual é o próximo número? ${a}, ${a+2}, ${a+4}, ${a+6}, ...`;
+ans=a+8;break;
+case 1:
+a=2+n%10;b=3+n%9;
+q=`Quanto é ${a} × ${b}?`;
+ans=a*b;break;
+case 2:
+a=2+n%12;
+q=`Qual é o quadrado de ${a}?`;
+ans=a*a;break;
+case 3:
+a=5+n%30;
+q=`Qual é o dobro de ${a} mais ${n%5}?`;
+ans=a*2+n%5;break;
+case 4:
+a=30+n%40;
+q=`Complete a sequência: ${a}, ${a-5}, ${a-10}, ${a-15}, ...`;
+ans=a-20;break;
+case 5:
+a=3+n%12;b=2+n%8;
+q=`Você tem ${a} caixas com ${b} objetos em cada. Quantos objetos existem ao todo?`;
+ans=a*b;break;
+case 6:
+a=10+n%40;
+q=`Um número é ${a}. Quanto falta para chegar a ${a+25}?`;
+ans=25;break;
+case 7:
+a=3+n%8;
+q=`Um polígono tem ${a+2} lados. Quantos lados ele tem?`;
+ans=a+2;break;
+case 8:
+a=4+n%20;b=2+n%6;
+q=`Quanto é ${a} + ${b} × 2?`;
+ans=a+b*2;break;
+default:
+a=10+n%30;
+q=`Se você tinha ${a+10} moedas e gastou ${a}, quantas sobraram?`;
+ans=10;break;
+}
+return {q,ans,cat};
+}
+
+function render(){
+if(current>=100){
+document.getElementById("question").textContent="🎉 Você terminou os 100 desafios!";
+document.getElementById("category").textContent="CAMPEÃO DO PUZZLE MIND";
+document.getElementById("options").innerHTML="";
+document.getElementById("feedback").textContent="Parabéns! Pontuação: "+score;
+document.getElementById("next").style.display="none";
+return;
+}
+answered=false;
+let p=puzzle(current);
+currentAnswer=p.ans;
+document.getElementById("question").textContent=p.q;
+document.getElementById("category").textContent="🧩 "+p.cat.toUpperCase();
+document.getElementById("level").textContent=(current+1)+"/100";
+document.getElementById("score").textContent=score;
+document.getElementById("done").textContent=done;
+document.getElementById("progress").style.width=current+"%";
+document.getElementById("feedback").textContent="";
+document.getElementById("next").style.display="none";
+
+let choices=[p.ans,p.ans+1,p.ans-1,p.ans+2];
+choices=[...new Set(choices)].sort(()=>Math.random()-.5);
+document.getElementById("options").innerHTML="";
+choices.forEach(v=>{
+let btn=document.createElement("button");
+btn.className="option";
+btn.textContent=v;
+btn.onclick=()=>check(v,btn);
+document.getElementById("options").appendChild(btn);
+});
+}
+
+function check(value,btn){
+if(answered)return;
+answered=true;
+let ok=value===currentAnswer;
+if(ok){score+=10;done++;}
+document.getElementById("feedback").textContent=ok?"🎉 Muito bem! +10 pontos":"❌ Não foi dessa vez! Resposta: "+currentAnswer;
+document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+document.getElementById("next").style.display="block";
+document.getElementById("score").textContent=score;
+document.getElementById("done").textContent=done;
+localStorage.setItem("pmScore",score);
+localStorage.setItem("pmDone",done);
+}
+
+function nextLevel(){
+if(!answered)return;
+current++;
+localStorage.setItem("pmLevel",current);
+render();
+}
+
+function resetGame(){
+if(confirm("Deseja apagar seu progresso e começar novamente?")){
+current=0;score=0;done=0;
+["pmLevel","pmScore","pmDone"].forEach(k=>localStorage.removeItem(k));
+render();
+}
+}
+render();
+</script>
+</body>
+</html>
+
